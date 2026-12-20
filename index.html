@@ -215,14 +215,6 @@
       <button class="link" id="btn-install" hidden>Instalar como app en el celular</button>
       <button class="link" id="btn-del" hidden>Borrar mi último regalo</button>
     </div>
-    <div class="adm" id="adm" hidden>
-      <b>Administrador del árbol</b>
-      <div class="actions">
-        <button class="btn" id="btn-ajustes" type="button">Editar árbol</button>
-        <button class="btn" id="btn-csv" type="button" hidden>Descargar mensajes</button>
-        <button class="btn" id="btn-panel" type="button">Todos los árboles</button>
-      </div>
-    </div>
     <p class="foot"><span id="foot-brand">Hecho por Good Solutions</span><span id="demo-links" hidden><br><button class="link" id="btn-landing" style="font-size:13px;color:var(--muted)">Ver pantalla de inicio</button></span></p>
   </div>
 </div>
@@ -938,7 +930,7 @@ function render() {
     $('#when').textContent = state.open ? 'Los regalos ya están abiertos. Toca una caja del árbol para abrirla.' : 'Se abren en ' + countdown() + ', el ' + diaTxt() + '.';
   }
   $('#btn-del').hidden = mineHere().length === 0;
-  $('#adm').hidden = !isAdmin; $('#btn-csv').hidden = !state.open;
+  
   const names = new Set(state.messages.flatMap(m => [m.de, m.para]).concat(state.from));
   names.delete('Todo el equipo');
   $('#dl-names').innerHTML = '';
@@ -1335,7 +1327,6 @@ $('#wz-next').onclick = async () => {
   } finally { btn.disabled = false; if (W.step !== 4) btn.textContent = txt; }
 };
 $('#pn-nuevo').onclick = () => abrirWiz('crear');
-$('#btn-ajustes').onclick = () => abrirWiz('editar');
 $('#btn-landing').onclick = () => { SLUG = ''; TEAM = null; vista('landing'); try { history.replaceState(null, '', location.pathname); } catch (e) {} };
 $('#ok-copy').onclick = async () => { try { await navigator.clipboard.writeText($('#ok-link').value); toast('Link copiado'); } catch (e) { $('#ok-link').select(); toast('Copia el link con el dedo'); } };
 $('#ok-wa').onclick = () => {
@@ -1343,7 +1334,6 @@ $('#ok-wa').onclick = () => {
   const dia = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'long', timeZone: 'America/Lima' }).format(new Date(dateMs(nuevo.abre)));
   compartirWA('Hola equipo, armamos el árbol de Navidad de ' + nuevo.nombre + '. Cada uno deja un regalo, que es un mensaje para alguien del equipo o para todos. Se abren el ' + dia + '. Entren aquí: ' + linkEquipo(nuevo.slug) + (nuevo.clave ? '\nClave: ' + nuevo.clave : ''));
 };
-$('#btn-panel').onclick = () => cargarPanel();
 
 /* ===== Ingreso de administrador y panel ===== */
 function abrirLogin(msg) {
@@ -1378,6 +1368,12 @@ async function cargarPanel() {
     PANEL = r.teams || []; pintarPanel();
   } catch (x) { $('#pn-sub').textContent = ''; er.textContent = 'No se pudo cargar la lista. Revisa tu internet e intenta de nuevo.'; er.hidden = false; }
 }
+function bajarCsv(slug, msgs) {
+  const filas = [['Fecha', 'De', 'Para', 'Mensaje']].concat(msgs.slice().sort((a, b) => a.t - b.t).map(m => [new Date(m.t).toLocaleString('es-PE', { timeZone: 'America/Lima' }), m.de, m.para, m.mensaje]));
+  const blob = new Blob(['\ufeff' + filas.map(r => r.map(csvCelda).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'regalos-' + safeId(slug) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
 function pintarPanel() {
   $('#pn-sub').textContent = PANEL.length === 1 ? 'Hay 1 árbol.' : 'Hay ' + PANEL.length + ' árboles.';
   const box = $('#pn-lista'); box.innerHTML = '';
@@ -1400,6 +1396,15 @@ function pintarPanel() {
       } catch (x) { toast('No se pudo abrir el árbol'); }
       b.textContent = 'Editar';
     });
+    btn('Descargar mensajes', async b => {
+      b.textContent = 'Preparando...';
+      try {
+        const r = await apiPost({ action: 'ver', e: t.slug });
+        if (r && r.error === 'sesion') { cerrarSesion(); abrirLogin('Tu sesión venció. Ingresa de nuevo.'); return; }
+        if (r && r.open && r.messages) bajarCsv(t.slug, r.messages); else toast('Los mensajes se pueden descargar desde que el árbol abre.');
+      } catch (x) { toast('No se pudo descargar'); }
+      b.textContent = 'Descargar mensajes';
+    });
     btn('Copiar link', async () => { try { await navigator.clipboard.writeText(linkEquipo(t.slug)); toast('Link copiado'); } catch (e) { toast('No se pudo copiar'); } });
     if (t.slug !== 'good') {
       let armado = false;
@@ -1413,12 +1418,6 @@ function pintarPanel() {
   });
 }
 const csvCelda = v => { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-$('#btn-csv').onclick = () => {
-  const filas = [['Fecha', 'De', 'Para', 'Mensaje']].concat(state.messages.slice().sort((a, b) => a.t - b.t).map(m => [new Date(m.t).toLocaleString('es-PE', { timeZone: 'America/Lima' }), m.de, m.para, m.mensaje]));
-  const blob = new Blob(['\ufeff' + filas.map(r => r.map(csvCelda).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'regalos-' + safeId(SLUG) + '.csv';
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-};
 $('#form-clave').addEventListener('submit', e => {
   e.preventDefault(); CLAVE = $('#k-in').value.trim(); intentoClave = true; refresh();
 });
