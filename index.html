@@ -682,7 +682,7 @@ function linkEquipo(slug) {
 }
 function textoWA() {
   const k = CLAVE ? '\nClave: ' + CLAVE : '';
-  return 'Hola equipo, armamos el árbol de Navidad de ' + TEAM.nombre + '. Cada uno deja un regalo, que es un mensaje para alguien del equipo o para todos. Se abren el ' + diaTxt() + '. Entren aquí: ' + linkEquipo(SLUG) + k;
+  return 'Hola equipo, dejen su mensaje en el árbol de Navidad de ' + TEAM.nombre + '. Se abre el ' + diaTxt() + '.\n' + linkEquipo(SLUG) + k;
 }
 async function compartirWA(texto) {
   const url = 'https://wa.me/?text=' + encodeURIComponent(texto);
@@ -1332,7 +1332,7 @@ $('#ok-copy').onclick = async () => { try { await navigator.clipboard.writeText(
 $('#ok-wa').onclick = () => {
   if (!nuevo) return;
   const dia = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'long', timeZone: 'America/Lima' }).format(new Date(dateMs(nuevo.abre)));
-  compartirWA('Hola equipo, armamos el árbol de Navidad de ' + nuevo.nombre + '. Cada uno deja un regalo, que es un mensaje para alguien del equipo o para todos. Se abren el ' + dia + '. Entren aquí: ' + linkEquipo(nuevo.slug) + (nuevo.clave ? '\nClave: ' + nuevo.clave : ''));
+  compartirWA('Hola equipo, dejen su mensaje en el árbol de Navidad de ' + nuevo.nombre + '. Se abre el ' + dia + '.\n' + linkEquipo(nuevo.slug) + (nuevo.clave ? '\nClave: ' + nuevo.clave : ''));
 };
 
 /* ===== Ingreso de administrador y panel ===== */
