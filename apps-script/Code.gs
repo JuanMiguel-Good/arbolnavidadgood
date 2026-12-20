@@ -6,10 +6,14 @@
  * Hojas que se crean solas:
  *  - Equipos:  una fila por árbol (nombre, clave, fecha, marca, colores, logo)
  *  - Mensajes: una fila por regalo, con la columna "equipo" para saber de qué árbol es
+ *  - Admins:   quién puede administrar. Una fila por persona: dni y correo (se llenan a mano en la hoja)
  */
 const CONFIG = {
   HOJA_MSG: 'Mensajes',
   HOJA_EQ: 'Equipos',
+  HOJA_ADM: 'Admins',
+  SESION_SEG: 21600,       // la sesión de administrador dura 6 horas
+  MAX_FALLOS: 8,           // intentos fallidos de ingreso antes de bloquear 15 minutos
   ZONA: '-05:00',          // los regalos se abren a las 00:00 de la fecha del equipo, hora de Lima
   MAX_MENSAJE: 400,
   MAX_NOMBRE: 40,
@@ -51,7 +55,7 @@ function hojaEq_() {
     sh.getRange(1, 1, sh.getMaxRows(), ENC_EQ.length).setNumberFormat('@');
     sh.setFrozenRows(1);
     const b = CONFIG.EQUIPO_BASE;
-    sh.appendRow([b.slug, b.nombre, b.clave, b.abre, b.tamano, Date.now(), Utilities.getUuid().replace(/-/g, '').slice(0, 16), '', 'blanco', 'si', '', '', '', '']);
+    sh.appendRow([b.slug, b.nombre, b.clave, b.abre, b.tamano, Date.now(), '', '', 'blanco', 'si', '', '', '', '']);
   } else {
     // Si la hoja viene de una versión anterior, agrega las columnas que falten
     const enc = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0].map(String);
@@ -66,11 +70,23 @@ function hojaEq_() {
   return sh;
 }
 
+function hojaAdm_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(CONFIG.HOJA_ADM);
+  if (!sh) {
+    sh = ss.insertSheet(CONFIG.HOJA_ADM);
+    sh.appendRow(['dni', 'correo']);
+    sh.getRange('A:B').setNumberFormat('@');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
 // Se puede ejecutar una vez a mano para crear las hojas antes de publicar
-function prepararHojas() { hojaMsg_(); hojaEq_(); }
+function prepararHojas() { hojaMsg_(); hojaEq_(); hojaAdm_(); }
 
 function fechaTxt_(v) {
-  if (v instanceof Date) return Utilities.formatDate(v, 'America/Lima', 'yyyy-MM-dd');
+  if (v instanceof Date) return Utilities.formatDate(v, SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
   return String(v || '').trim();
 }
 
@@ -107,8 +123,16 @@ function guardarEq_(eq, cambios) {
   const enc = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
   Object.keys(cambios).forEach(k => {
     const c = enc.indexOf(k);
-    if (c >= 0) sh.getRange(eq._fila, c + 1).setValue(cambios[k]);
+    if (c >= 0) { const rg = sh.getRange(eq._fila, c + 1); rg.setNumberFormat('@'); rg.setValue(cambios[k]); }
   });
+}
+
+// Agrega una fila de árbol nueva, todo como texto para que Google no convierta la fecha
+function anadirEq_(fila) {
+  const sh = hojaEq_();
+  const rg = sh.getRange(sh.getLastRow() + 1, 1, 1, ENC_EQ.length);
+  rg.setNumberFormat('@');
+  rg.setValues([ENC_EQ.map(k => fila[k] === undefined || fila[k] === null ? '' : String(fila[k]))]);
 }
 
 function publico_(eq, esAdmin) {
@@ -167,19 +191,13 @@ function marca_(d) {
   return m;
 }
 
-// Lee. Antes de la fecha de apertura solo devuelve cuántos regalos hay y quién dejó uno. Después devuelve todo.
-function doGet(e) {
-  const p = (e && e.parameter) || {};
-  const eq = equipo_(p.e);
-  if (!eq) return json_({ error: 'noteam' });
-  const admin = !!(eq.admin && String(p.a || '') === eq.admin);
-  if (eq.clave && String(p.k || '') !== eq.clave && !admin) return json_({ locked: true, team: publico_(eq, false) });
-
+// Datos de un árbol. Antes de la fecha de apertura solo devuelve cuántos regalos hay y quién dejó uno. Después devuelve todo.
+function ver_(eq, k, admin) {
+  if (eq.clave && String(k || '') !== eq.clave && !admin) return json_({ locked: true, team: publico_(eq, false) });
   const filas = leer_().filter(f => f.equipo === eq.slug);
   const quienes = [];
   filas.forEach(f => { if (quienes.map(x => x.toLowerCase()).indexOf(f.de.toLowerCase()) < 0) quienes.push(f.de); });
   const base = { team: publico_(eq, admin), personas: quienes.length, admin: admin };
-
   if (!abierto_(eq)) {
     base.open = false;
     base.gifts = filas.map(f => ({ id: f.id, caja: f.caja }));
@@ -191,22 +209,97 @@ function doGet(e) {
   return json_(base);
 }
 
-// Escribe: crea o edita un árbol, agrega un regalo o borra uno
+// Lee como equipo. Nunca da permisos de administrador.
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  const eq = equipo_(p.e);
+  if (!eq) return json_({ error: 'noteam' });
+  return ver_(eq, p.k, false);
+}
+
+// ---- Administrador: ingreso con DNI y correo, que se comparan con la hoja Admins
+function normDni_(s) { return String(s || '').replace(/\D/g, '').slice(0, 12); }
+function normCorreo_(s) { return String(s || '').trim().toLowerCase().slice(0, 120); }
+
+function login_(d) {
+  const cache = CacheService.getScriptCache();
+  const fallos = Number(cache.get('fallos') || 0);
+  if (fallos >= CONFIG.MAX_FALLOS) return json_({ ok: false, error: 'bloqueado' });
+  const dni = normDni_(d.dni), correo = normCorreo_(d.correo);
+  let ok = false;
+  if (dni && correo) {
+    const v = hojaAdm_().getDataRange().getValues();
+    for (let i = 1; i < v.length; i++) {
+      if (normDni_(v[i][0]) === dni && normCorreo_(v[i][1]) === correo) { ok = true; break; }
+    }
+  }
+  if (!ok) {
+    cache.put('fallos', String(fallos + 1), 900);
+    return json_({ ok: false, error: 'datos' });
+  }
+  cache.remove('fallos');
+  const s = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 40);
+  cache.put('ses_' + s, '1', CONFIG.SESION_SEG);
+  return json_({ ok: true, s: s });
+}
+
+function sesionOk_(s) {
+  s = String(s || '');
+  return /^[a-f0-9]{40}$/.test(s) && !!CacheService.getScriptCache().get('ses_' + s);
+}
+
+// Todos los árboles con sus cifras, sin el logo (pesa mucho)
+function lista_() {
+  const msgs = leer_();
+  const teams = equipos_().map(eq => {
+    const f = msgs.filter(m => m.equipo === eq.slug);
+    const quienes = {};
+    f.forEach(m => { quienes[m.de.toLowerCase()] = 1; });
+    return {
+      slug: eq.slug, nombre: eq.nombre, abre: eq.abre, tamano: eq.tamano, clave: eq.clave, color: eq.color,
+      regalos: f.length, personas: Object.keys(quienes).length, abierto: abierto_(eq), conLogo: !!eq.logo
+    };
+  });
+  return json_({ ok: true, teams: teams });
+}
+
+function borrarEquipo_(d) {
+  const slug = String(d.slug || '').toLowerCase();
+  if (slug === CONFIG.EQUIPO_BASE.slug) return json_({ ok: false, error: 'base' });
+  const eq = equipo_(slug);
+  if (!eq) return json_({ ok: false, error: 'noteam' });
+  const sm = hojaMsg_();
+  const filas = sm.getDataRange().getValues();
+  for (let i = filas.length - 1; i >= 1; i--) {
+    if (String(filas[i][7] || 'good').toLowerCase() === slug) sm.deleteRow(i + 1);
+  }
+  hojaEq_().deleteRow(eq._fila);
+  return json_({ ok: true });
+}
+
+const SIN_SESION_ = () => json_({ ok: false, error: 'sesion' });
+
+// Escribe: ingreso, crear o editar un árbol, agregar un regalo o borrarlo
 function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     const d = JSON.parse(e.postData.contents);
 
-    if (d.action === 'crear') return crear_(d);
+    if (d.action === 'login') return login_(d);
+
+    const adm = sesionOk_(d.s);
+    if (d.action === 'lista') return adm ? lista_() : SIN_SESION_();
+    if (d.action === 'crear') return adm ? crear_(d) : SIN_SESION_();
+    if (d.action === 'borrar_equipo') return adm ? borrarEquipo_(d) : SIN_SESION_();
 
     const eq = equipo_(d.e);
     if (!eq) return json_({ ok: false, error: 'noteam' });
-    const esAdmin = !!(eq.admin && String(d.a || '') === eq.admin);
 
-    if (d.action === 'editar') return editar_(eq, d, esAdmin);
+    if (d.action === 'ver') return ver_(eq, d.k, adm);
+    if (d.action === 'editar') return adm ? editar_(eq, d) : SIN_SESION_();
 
-    if (eq.clave && String(d.k || '') !== eq.clave && !esAdmin) return json_({ ok: false, error: 'clave' });
+    if (eq.clave && String(d.k || '') !== eq.clave && !adm) return json_({ ok: false, error: 'clave' });
     const sh = hojaMsg_();
 
     if (d.action === 'add') {
@@ -228,7 +321,7 @@ function doPost(e) {
         if (String(filas[i][0]) === String(d.id) && String(filas[i][7] || 'good').toLowerCase() === eq.slug) {
           const mismoToken = String(filas[i][5]) === String(d.token);
           const reciente = Date.now() - Number(filas[i][1]) < CONFIG.HORAS_PARA_BORRAR * 3600 * 1000;
-          if (!esAdmin && (!mismoToken || !reciente)) return json_({ ok: false, error: 'no permitido' });
+          if (!adm && (!mismoToken || !reciente)) return json_({ ok: false, error: 'no permitido' });
           sh.deleteRow(i + 1);
           return json_({ ok: true });
         }
@@ -264,13 +357,12 @@ function crear_(d) {
   while (slug === 'good' || existe(slug)) {
     slug = (slugify_(nombre).slice(0, 20) + '-' + Utilities.getUuid().slice(0, 3)).replace(/^-/, '');
   }
-  const admin = Utilities.getUuid().replace(/-/g, '').slice(0, 16);
   const fila = {
-    slug: slug, nombre: nombre, clave: clave, abre: abre, tamano: tamano, creado: Date.now(), admin: admin,
+    slug: slug, nombre: nombre, clave: clave, abre: abre, tamano: tamano, creado: Date.now(), admin: '',
     color: m.color || '', fondo: m.fondo || 'blanco', nieve: m.nieve || 'si', titulo: m.titulo || '', mensaje: m.mensaje || '',
     sinmarca: '', logo: m.logo || ''
   };
-  hojaEq_().appendRow(ENC_EQ.map(k => fila[k]));
+  anadirEq_(fila);
   props.setProperty(clavePropiedad, String(hoy + 1));
 
   // Primer regalo de quien crea el árbol (opcional)
@@ -280,12 +372,11 @@ function crear_(d) {
     hojaMsg_().appendRow([Utilities.getUuid().slice(0, 8), Date.now(), bienDe, 'Todo el equipo', bien,
       Utilities.getUuid(), 'alta|metalizado|mostaza|marfil', slug]);
   }
-  return json_({ ok: true, slug: slug, admin: admin });
+  return json_({ ok: true, slug: slug });
 }
 
-// Cambia los ajustes de un árbol. Solo con el código de administrador.
-function editar_(eq, d, esAdmin) {
-  if (!esAdmin) return json_({ ok: false, error: 'no permitido' });
+// Cambia los ajustes de un árbol. doPost ya comprobó la sesión de administrador.
+function editar_(eq, d) {
   const m = marca_(d);
   if (m.error) return json_({ ok: false, error: m.error });
   const c = m;

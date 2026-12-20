@@ -81,6 +81,15 @@
     .center{text-align:center;margin-top:10px}
     .foot{margin-top:28px;color:var(--muted);font-size:13px;text-align:center}
     .err{color:var(--accent);font-size:14px;margin-top:10px}
+    .pn-card{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:14px 16px;margin-top:12px}
+    .pn-card b{display:block;font-size:17px;overflow-wrap:anywhere}
+    .pn-card .sub{color:var(--muted);font-size:14px;margin-top:3px}
+    .pn-acc{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px}
+    .pn-acc .link{font-size:14px}
+    .pn-acc .del{color:var(--accent)}
+    #v-login label{display:block;margin-top:14px}
+    body[data-vista=login] .scene,body[data-vista=panel] .scene{display:none}
+    body.composing[data-vista] .scene{display:block}
   </style>
   <section class="scene" aria-label="Árbol de Navidad del equipo">
     <svg viewBox="0 0 360 410" role="img" aria-label="Árbol de Navidad con regalos al pie">
@@ -123,11 +132,34 @@
   </section>
 
   <div id="v-landing" hidden>
-    <h1>Un árbol de Navidad para tu equipo</h1>
-    <p class="lead">Cada persona deja regalos bajo el árbol: mensajes para alguien del equipo o para todos. El árbol lleva el logo y los colores de tu empresa, y se abre el día que elijas.</p>
-    <div class="actions"><button class="btn primary" id="btn-crear-l">Crear el árbol de mi equipo</button></div>
+    <h1>Árbol de Navidad del equipo</h1>
+    <p class="lead">Para entrar a un árbol, abre el link que te compartió tu equipo.</p>
     <div class="err" id="l-err" hidden></div>
+    <div class="actions"><button class="btn ghost" id="btn-adm-l" type="button">Ingreso de administrador</button></div>
     <p class="foot">Hecho por Good Solutions</p>
+  </div>
+
+  <div id="v-login" hidden>
+    <h1>Ingreso de administrador</h1>
+    <p class="lead">Escribe tu DNI y tu correo para crear y administrar los árboles.</p>
+    <form id="form-login" autocomplete="off">
+      <label for="lg-dni">DNI</label>
+      <input type="text" id="lg-dni" inputmode="numeric" maxlength="12" autocomplete="off" spellcheck="false" required>
+      <label for="lg-mail">Correo</label>
+      <input type="email" id="lg-mail" maxlength="120" autocapitalize="none" autocomplete="off" spellcheck="false" required>
+      <div class="err" id="lg-err" hidden></div>
+      <div class="actions"><button class="btn primary" type="submit" id="lg-ok">Entrar</button></div>
+    </form>
+    <p class="foot"><button class="link" id="lg-volver" type="button" style="font-size:13px;color:var(--muted)">Volver</button></p>
+  </div>
+
+  <div id="v-panel" hidden>
+    <h1>Árboles</h1>
+    <p class="lead" id="pn-sub">Cargando...</p>
+    <div class="actions"><button class="btn primary" id="pn-nuevo" type="button">Crear un árbol</button></div>
+    <div id="pn-lista"></div>
+    <div class="err" id="pn-err" hidden></div>
+    <p class="foot"><button class="link" id="pn-salir" type="button" style="font-size:13px;color:var(--muted)">Cerrar sesión</button></p>
   </div>
 
   <div id="v-clave" hidden>
@@ -172,10 +204,10 @@
       <div class="actions">
         <button class="btn" id="btn-ajustes" type="button">Editar árbol</button>
         <button class="btn" id="btn-csv" type="button" hidden>Descargar mensajes</button>
-        <button class="btn" id="btn-admlink" type="button">Copiar link de administrador</button>
+        <button class="btn" id="btn-panel" type="button">Todos los árboles</button>
       </div>
     </div>
-    <p class="foot"><span id="foot-brand">Hecho por Good Solutions<br><button class="link" id="btn-nuevo" style="font-size:13px;color:var(--muted)">Crear el árbol de otro equipo</button></span><span id="demo-links" hidden><br><button class="link" id="btn-landing" style="font-size:13px;color:var(--muted)">Ver pantalla de inicio</button></span></p>
+    <p class="foot"><span id="foot-brand">Hecho por Good Solutions</span><span id="demo-links" hidden><br><button class="link" id="btn-landing" style="font-size:13px;color:var(--muted)">Ver pantalla de inicio</button></span></p>
   </div>
 </div>
 
@@ -230,7 +262,7 @@
   .d-body{padding:8px 20px 22px;overflow:auto;max-height:calc(88vh - 70px)}
   .x{width:36px;height:36px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font-size:20px;cursor:pointer;line-height:1}
   label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
-  input[type=text],textarea{width:100%;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:14px;padding:13px 14px;font:16px var(--sans)}
+  input[type=text],input[type=email],textarea{width:100%;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:14px;padding:13px 14px;font:16px var(--sans)}
   textarea{min-height:130px;resize:vertical}
   input:focus,textarea:focus{outline:3px solid var(--accent);outline-offset:1px}
   .hint{color:var(--muted);font-size:13px;margin-top:6px;display:flex;justify-content:space-between;gap:8px}
@@ -387,9 +419,6 @@
       <label for="ok-link">Link del equipo</label>
       <input type="text" id="ok-link" readonly>
       <div class="row"><button class="btn ghost" id="ok-copy" type="button">Copiar link</button><button class="btn primary" id="ok-wa" type="button">Compartir por WhatsApp</button></div>
-      <label for="ok-admin">Tu link de administrador</label>
-      <input type="text" id="ok-admin" readonly>
-      <div class="hint" style="display:block">Guárdalo para editar el árbol o descargar los mensajes. No lo compartas con el equipo.</div>
     </div>
     <div class="err" id="w-err" hidden></div>
   </div>
@@ -445,7 +474,7 @@ const slugify = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g
 const safeId = x => String(x).replace(/[^\w-]/g, '');
 
 /* ===== Estado ===== */
-let TEAM = null, SLUG = '', CLAVE = '', ADMIN = '', isAdmin = false, intentoClave = false;
+let TEAM = null, SLUG = '', CLAVE = '', SESION = store.get('ag_s', ''), isAdmin = false, intentoClave = false, PANEL = [];
 let state = { open: false, gifts: [], from: [], messages: [], personas: 0, loaded: false, error: false };
 let demoOpen = false;
 let mine = store.get('gs_arbol_mine', []);
@@ -471,7 +500,7 @@ async function apiList() {
     await delay(150);
     const eq = demoTeams[SLUG];
     if (!eq) return { error: 'noteam' };
-    const adm = !!ADMIN && ADMIN === eq.admin;
+    const adm = !!SESION;
     const team = pubTeam(eq, adm);
     if (eq.clave && CLAVE !== eq.clave && !adm) return { locked: true, team };
     const rows = demoDB.filter(m => m.equipo === SLUG);
@@ -484,27 +513,32 @@ async function apiList() {
   }
   const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 12000);
   try {
-    const url = CONFIG.SCRIPT_URL + '?e=' + encodeURIComponent(SLUG) + '&k=' + encodeURIComponent(CLAVE) + '&a=' + encodeURIComponent(ADMIN);
+    if (SESION) { clearTimeout(to); return await apiPost({ action: 'ver' }); }
+    const url = CONFIG.SCRIPT_URL + '?e=' + encodeURIComponent(SLUG) + '&k=' + encodeURIComponent(CLAVE);
     const r = await fetch(url, { signal: ctl.signal });
     if (!r.ok) throw new Error('http');
     return await r.json();
   } finally { clearTimeout(to); }
 }
 async function apiPost(body) {
-  body = { ...body, e: SLUG, k: CLAVE, a: ADMIN };
+  body = { e: SLUG, k: CLAVE, s: SESION, ...body };
   if (DEMO) {
     await delay(250);
+    if (body.action === 'login') return String(body.dni || '').trim() && String(body.correo || '').trim() ? { ok: true, s: 'demo' + Math.random().toString(36).slice(2, 10) } : { ok: false, error: 'datos' };
+    if (['lista', 'crear', 'editar', 'borrar_equipo', 'ver'].includes(body.action) && !SESION) return { ok: false, error: 'sesion' };
+    if (body.action === 'lista') return { ok: true, teams: Object.values(demoTeams).map(t => ({ slug: t.slug, nombre: t.nombre, abre: t.abre, tamano: t.tamano, clave: t.clave, color: t.color, regalos: demoDB.filter(m => m.equipo === t.slug).length, personas: new Set(demoDB.filter(m => m.equipo === t.slug).map(m => m.de.trim().toLowerCase())).size, abierto: Date.now() >= dateMs(t.abre), conLogo: !!t.logo })) };
+    if (body.action === 'ver') { const t = demoTeams[body.e]; return t ? { team: pubTeam(t, true), admin: true, open: false, personas: 0, gifts: [], from: [] } : { error: 'noteam' }; }
+    if (body.action === 'borrar_equipo') { if (body.slug === 'good') return { ok: false, error: 'base' }; delete demoTeams[body.slug]; for (let i = demoDB.length - 1; i >= 0; i--) if (demoDB[i].equipo === body.slug) demoDB.splice(i, 1); return { ok: true }; }
     if (body.action === 'crear') {
       let slug = slugify(body.nombre);
       while (demoTeams[slug]) slug = slugify(body.nombre).slice(0, 20) + '-' + Math.random().toString(36).slice(2, 5);
-      const admin = 'a' + Math.random().toString(36).slice(2, 10);
-      demoTeams[slug] = { slug, nombre: String(body.nombre).trim(), clave: String(body.clave || '').trim(), abre: /^\d{4}-\d{2}-\d{2}$/.test(body.abre) ? body.abre : CONFIG.FECHA_BASE, tamano: Number(body.tamano) || 0, admin, color: body.color || '', fondo: body.fondo || 'blanco', nieve: body.nieve !== 'no', titulo: String(body.titulo || '').trim(), mensaje: String(body.mensaje || '').trim(), logo: body.logo || '', sinMarca: false };
+      demoTeams[slug] = { slug, nombre: String(body.nombre).trim(), clave: String(body.clave || '').trim(), abre: /^\d{4}-\d{2}-\d{2}$/.test(body.abre) ? body.abre : CONFIG.FECHA_BASE, tamano: Number(body.tamano) || 0, admin: '', color: body.color || '', fondo: body.fondo || 'blanco', nieve: body.nieve !== 'no', titulo: String(body.titulo || '').trim(), mensaje: String(body.mensaje || '').trim(), logo: body.logo || '', sinMarca: false };
       if (body.bienvenida && body.bienvenidaDe) demoDB.push({ equipo: slug, id: 'w' + Math.random().toString(36).slice(2, 6), t: Date.now(), de: body.bienvenidaDe, para: 'Todo el equipo', mensaje: body.bienvenida, token: 'x', caja: 'alta|metalizado|mostaza|marfil' });
-      return { ok: true, slug, admin };
+      return { ok: true, slug };
     }
     if (body.action === 'editar') {
-      const eq = demoTeams[SLUG];
-      if (!eq || !ADMIN || ADMIN !== eq.admin) return { ok: false, error: 'no permitido' };
+      const eq = demoTeams[body.e];
+      if (!eq) return { ok: false, error: 'noteam' };
       Object.assign(eq, { nombre: String(body.nombre).trim() || eq.nombre, clave: String(body.clave || '').trim(), abre: body.abre || eq.abre, tamano: Number(body.tamano) || 0, color: body.color || '', fondo: body.fondo || 'blanco', nieve: body.nieve !== 'no', titulo: String(body.titulo || '').trim(), mensaje: String(body.mensaje || '').trim(), logo: body.logo || '' });
       return { ok: true };
     }
@@ -513,7 +547,7 @@ async function apiPost(body) {
       demoDB.push({ equipo: SLUG, id, t: Date.now(), de: body.de, para: body.para, mensaje: body.mensaje, token: body.token, caja: body.caja });
       return { ok: true, id };
     }
-    const esAdmin = !!ADMIN && demoTeams[SLUG] && ADMIN === demoTeams[SLUG].admin;
+    const esAdmin = !!SESION;
     const i = demoDB.findIndex(m => m.equipo === SLUG && m.id === body.id && (esAdmin || m.token === body.token));
     if (i < 0) return { ok: false };
     demoDB.splice(i, 1); return { ok: true };
@@ -528,9 +562,10 @@ async function apiPost(body) {
 /* ===== Vistas y equipos ===== */
 function vista(v) {
   $('#v-arbol').hidden = v !== 'arbol'; $('#v-landing').hidden = v !== 'landing'; $('#v-clave').hidden = v !== 'clave';
+  $('#v-login').hidden = v !== 'login'; $('#v-panel').hidden = v !== 'panel';
   document.body.dataset.vista = v;
   if (v !== 'arbol') { $('#gifts').innerHTML = ''; $('#btn-demo').hidden = true; }
-  if (v === 'landing') pintarMarca(null);
+  if (v === 'landing' || v === 'login' || v === 'panel') pintarMarca(null);
 }
 const logoOk = x => typeof x === 'string' && x.length < 60000 && /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(x);
 function lum(hex) {
@@ -600,6 +635,7 @@ async function refresh() {
       vista('landing'); return;
     }
     TEAM = d.team; store.set('ag_team_' + SLUG, d.team);
+    if (SESION && !d.admin && !DEMO) { SESION = ''; store.set('ag_s', ''); }
     aplicarEquipo();
     if (d.locked) {
       $('#k-h').textContent = TEAM.titulo || ('El árbol de ' + TEAM.nombre);
@@ -624,7 +660,7 @@ async function refresh() {
 }
 function entrar(slug) {
   SLUG = slug; TEAM = null;
-  CLAVE = store.get('ag_k_' + slug, ''); ADMIN = store.get('ag_a_' + slug, '');
+  CLAVE = store.get('ag_k_' + slug, '');
   
   state = { open: false, gifts: [], from: [], messages: [], personas: 0, loaded: false, error: false };
   demoOpen = false; isAdmin = false;
@@ -1233,27 +1269,27 @@ function mostrarPaso(n) {
   $('#wz-title').textContent = n === 4 ? 'Árbol creado' : (ed ? 'Editar árbol' : 'Crear mi árbol');
   $('#wz-sub').textContent = n === 4 ? 'Comparte el link con tu equipo' : 'Lo demás es opcional';
   $('#wz-back').hidden = true;
-  $('#wz-next').textContent = n === 1 ? (ed ? 'Guardar cambios' : 'Crear árbol') : 'Ir a mi árbol';
+  $('#wz-next').textContent = n === 1 ? (ed ? 'Guardar cambios' : 'Crear árbol') : 'Volver a la lista';
   $('#w-err').hidden = true; $('#wiz .sh-body').scrollTop = 0;
 }
-function abrirWiz(modo) {
-  const ed = modo === 'editar' && TEAM;
+function abrirWiz(modo, eqEd) {
+  const T = eqEd || TEAM, ed = modo === 'editar' && T;
   W = ed
-    ? { modo: 'editar', slug: TEAM.slug, step: 1, nombre: TEAM.nombre, yo: '', tam: TEAM.tamano ? String(TEAM.tamano) : '', logo: logoOk(TEAM.logo) ? TEAM.logo : '', color: /^#[0-9a-fA-F]{6}$/.test(TEAM.color || '') ? TEAM.color : '#002242', fondo: TEAM.fondo || 'blanco', nieve: TEAM.nieve !== false, titulo: TEAM.titulo || '', mensaje: TEAM.mensaje || '', fecha: TEAM.abre, clave: TEAM.clave || '', bien: '' }
+    ? { modo: 'editar', panel: !!eqEd, slug: T.slug, step: 1, nombre: T.nombre, yo: '', tam: T.tamano ? String(T.tamano) : '', logo: logoOk(T.logo) ? T.logo : '', color: /^#[0-9a-fA-F]{6}$/.test(T.color || '') ? T.color : '#002242', fondo: T.fondo || 'blanco', nieve: T.nieve !== false, titulo: T.titulo || '', mensaje: T.mensaje || '', fecha: T.abre, clave: T.clave || '', bien: '' }
     : { modo: 'crear', slug: '', step: 1, nombre: '', yo: myName, tam: '', logo: '', color: '#002242', fondo: 'blanco', nieve: true, titulo: '', mensaje: '', fecha: CONFIG.FECHA_BASE, clave: '', bien: '' };
   volcarWiz(); $('#w-mas').open = false; document.body.classList.add('composing'); $('#wiz').hidden = false; scrollTo(0, 0);
   mostrarPaso(1); previewBorrador(true);
 }
 function cerrarWiz(restaurar = true) {
   clearTimeout(wizTimer); $('#wiz').hidden = true; document.body.classList.remove('composing');
-  if (restaurar) pintarMarca(TEAM && SLUG ? TEAM : null);
+  if (restaurar) pintarMarca(W && W.panel ? null : (TEAM && SLUG ? TEAM : null));
 }
-$('#wz-x').onclick = () => { if (W && W.step === 4 && nuevo) { cerrarWiz(false); entrar(nuevo.slug); } else cerrarWiz(); };
+$('#wz-x').onclick = () => { if (W && W.step === 4) { cerrarWiz(false); cargarPanel(); } else { const p = W && W.panel; cerrarWiz(); if (p) pintarMarca(null); } };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#wiz').hidden) $('#wz-x').click(); });
 
 $('#wz-next').onclick = async () => {
   const err = $('#w-err'); err.hidden = true;
-  if (W.step === 4) { cerrarWiz(false); if (nuevo) entrar(nuevo.slug); return; }
+  if (W.step === 4) { cerrarWiz(false); cargarPanel(); return; }
   leerWiz();
   const fallo = t => { err.textContent = t; err.hidden = false; };
   if (!W.nombre.trim()) return fallo('Falta el nombre del equipo.');
@@ -1263,28 +1299,26 @@ $('#wz-next').onclick = async () => {
   const datos = { nombre: W.nombre.trim(), clave: W.clave.trim(), abre: W.fecha, tamano: parseInt(W.tam, 10) || 0, color: W.color, fondo: W.fondo, nieve: W.nieve ? 'si' : 'no', titulo: W.titulo.trim(), mensaje: W.mensaje.trim(), logo: W.logo };
   try {
     if (W.modo === 'editar') {
-      const r = await apiPost({ action: 'editar', ...datos });
+      const r = await apiPost({ action: 'editar', e: W.slug, ...datos });
       if (!r || !r.ok) throw new Error(r && r.error || 'fail');
-      CLAVE = datos.clave; store.set('ag_k_' + SLUG, CLAVE);
-      cerrarWiz(false); toast('Cambios guardados'); await refresh();
+      if (W.panel) { cerrarWiz(false); toast('Cambios guardados'); await cargarPanel(); }
+      else { CLAVE = datos.clave; store.set('ag_k_' + SLUG, CLAVE); cerrarWiz(false); toast('Cambios guardados'); await refresh(); }
     } else {
       const r = await apiPost({ action: 'crear', ...datos, bienvenida: W.bien.trim(), bienvenidaDe: W.yo.trim() });
       if (!r || !r.ok) throw new Error(r && r.error || 'fail');
       if (W.yo.trim()) { myName = W.yo.trim(); store.set('gs_arbol_name', myName); }
-      store.set('ag_k_' + r.slug, datos.clave); store.set('ag_a_' + r.slug, r.admin);
-      nuevo = { slug: r.slug, nombre: datos.nombre, clave: datos.clave, abre: datos.abre, admin: r.admin };
+      nuevo = { slug: r.slug, nombre: datos.nombre, clave: datos.clave, abre: datos.abre };
       $('#ok-nombre').textContent = datos.nombre;
       $('#ok-link').value = linkEquipo(r.slug);
-      $('#ok-admin').value = linkEquipo(r.slug) + '&a=' + r.admin;
       mostrarPaso(4);
     }
   } catch (x) {
     const m = x && x.message;
-    fallo(m === 'limite' ? 'Hoy se crearon muchos árboles. Intenta de nuevo mañana.' : m === 'logo' ? 'El servidor no aceptó el logo. Prueba con otra imagen.' : m === 'no permitido' ? 'Este link no tiene permiso de administrador.' : 'No se pudo guardar. Revisa tu conexión e intenta de nuevo.');
+    fallo(m === 'limite' ? 'Hoy se crearon muchos árboles. Intenta de nuevo mañana.' : m === 'logo' ? 'El servidor no aceptó el logo. Prueba con otra imagen.' : m === 'sesion' ? 'Tu sesión venció. Cierra y vuelve a ingresar.' : 'No se pudo guardar. Revisa tu conexión e intenta de nuevo.');
     btn.textContent = txt;
   } finally { btn.disabled = false; if (W.step !== 4) btn.textContent = txt; }
 };
-$('#btn-crear-l').onclick = $('#btn-nuevo').onclick = () => abrirWiz('crear');
+$('#pn-nuevo').onclick = () => abrirWiz('crear');
 $('#btn-ajustes').onclick = () => abrirWiz('editar');
 $('#btn-landing').onclick = () => { SLUG = ''; TEAM = null; vista('landing'); try { history.replaceState(null, '', location.pathname); } catch (e) {} };
 $('#ok-copy').onclick = async () => { try { await navigator.clipboard.writeText($('#ok-link').value); toast('Link copiado'); } catch (e) { $('#ok-link').select(); toast('Copia el link con el dedo'); } };
@@ -1293,7 +1327,75 @@ $('#ok-wa').onclick = () => {
   const dia = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'long', timeZone: 'America/Lima' }).format(new Date(dateMs(nuevo.abre)));
   compartirWA('Hola equipo, armamos el árbol de Navidad de ' + nuevo.nombre + '. Cada uno deja un regalo, que es un mensaje para alguien del equipo o para todos. Se abren el ' + dia + '. Entren aquí: ' + linkEquipo(nuevo.slug) + (nuevo.clave ? '\nClave: ' + nuevo.clave : ''));
 };
-$('#btn-admlink').onclick = async () => { const t = linkEquipo(SLUG) + '&a=' + ADMIN; try { await navigator.clipboard.writeText(t); toast('Link de administrador copiado'); } catch (e) { toast('No se pudo copiar'); } };
+$('#btn-panel').onclick = () => cargarPanel();
+
+/* ===== Ingreso de administrador y panel ===== */
+function abrirLogin(msg) {
+  SLUG = ''; TEAM = null; vista('login');
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  const er = $('#lg-err'); er.textContent = msg || ''; er.hidden = !msg;
+  $('#lg-mail').value = ''; $('#lg-dni').value = '';
+}
+function cerrarSesion() { SESION = ''; store.set('ag_s', ''); isAdmin = false; PANEL = []; }
+$('#btn-adm-l').onclick = () => abrirLogin();
+$('#lg-volver').onclick = () => { vista('landing'); };
+$('#pn-salir').onclick = () => { cerrarSesion(); vista('landing'); };
+$('#form-login').addEventListener('submit', async e => {
+  e.preventDefault();
+  const er = $('#lg-err'), btn = $('#lg-ok'); er.hidden = true; btn.disabled = true;
+  try {
+    const r = await apiPost({ action: 'login', e: '', k: '', dni: $('#lg-dni').value.trim(), correo: $('#lg-mail').value.trim() });
+    if (r && r.ok && r.s) { SESION = r.s; store.set('ag_s', SESION); $('#lg-mail').value = ''; $('#lg-dni').value = ''; await cargarPanel(); }
+    else { er.textContent = r && r.error === 'bloqueado' ? 'Demasiados intentos. Espera 15 minutos y vuelve a intentar.' : 'El DNI y el correo no coinciden.'; er.hidden = false; }
+  } catch (x) { er.textContent = 'No se pudo conectar. Revisa tu internet e intenta de nuevo.'; er.hidden = false; }
+  finally { btn.disabled = false; }
+});
+async function cargarPanel() {
+  if (!SESION) { abrirLogin(); return; }
+  SLUG = ''; TEAM = null; vista('panel');
+  try { history.replaceState(null, '', location.pathname + '?admin'); } catch (e) {}
+  const er = $('#pn-err'); er.hidden = true; $('#pn-sub').textContent = 'Cargando...';
+  try {
+    const r = await apiPost({ action: 'lista', e: '', k: '' });
+    if (r && r.error === 'sesion') { cerrarSesion(); abrirLogin('Tu sesión venció. Ingresa de nuevo.'); return; }
+    if (!r || !r.ok) throw new Error('fail');
+    PANEL = r.teams || []; pintarPanel();
+  } catch (x) { $('#pn-sub').textContent = ''; er.textContent = 'No se pudo cargar la lista. Revisa tu internet e intenta de nuevo.'; er.hidden = false; }
+}
+function pintarPanel() {
+  $('#pn-sub').textContent = PANEL.length === 1 ? 'Hay 1 árbol.' : 'Hay ' + PANEL.length + ' árboles.';
+  const box = $('#pn-lista'); box.innerHTML = '';
+  const dia = d => new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'long', timeZone: 'America/Lima' }).format(new Date(dateMs(d)));
+  PANEL.forEach(t => {
+    const c = document.createElement('div'); c.className = 'pn-card';
+    const n = document.createElement('b'); n.textContent = t.nombre;
+    const sub = document.createElement('div'); sub.className = 'sub';
+    sub.textContent = (t.abierto ? 'Abierto desde el ' : 'Abre el ') + dia(t.abre) + '. ' + t.regalos + (t.regalos === 1 ? ' regalo' : ' regalos') + ' de ' + t.personas + (t.personas === 1 ? ' persona' : ' personas') + (t.clave ? '. Con clave: ' + t.clave : '') + '.';
+    const acc = document.createElement('div'); acc.className = 'pn-acc';
+    const btn = (txt, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'link' + (cls ? ' ' + cls : ''); b.textContent = txt; b.onclick = () => fn(b); acc.appendChild(b); };
+    btn('Abrir', () => entrar(t.slug));
+    btn('Editar', async b => {
+      b.textContent = 'Abriendo...';
+      try {
+        const r = await apiPost({ action: 'ver', e: t.slug });
+        if (r && r.error === 'sesion') { cerrarSesion(); abrirLogin('Tu sesión venció. Ingresa de nuevo.'); return; }
+        if (!r || !r.team) throw new Error('fail');
+        abrirWiz('editar', r.team);
+      } catch (x) { toast('No se pudo abrir el árbol'); }
+      b.textContent = 'Editar';
+    });
+    btn('Copiar link', async () => { try { await navigator.clipboard.writeText(linkEquipo(t.slug)); toast('Link copiado'); } catch (e) { toast('No se pudo copiar'); } });
+    if (t.slug !== 'good') {
+      let armado = false;
+      btn('Borrar', async b => {
+        if (!armado) { armado = true; b.textContent = 'Toca de nuevo para borrar el árbol y sus regalos'; setTimeout(() => { armado = false; b.textContent = 'Borrar'; }, 5000); return; }
+        try { const r = await apiPost({ action: 'borrar_equipo', e: '', slug: t.slug }); if (!r || !r.ok) throw new Error('fail'); toast('Árbol borrado'); await cargarPanel(); }
+        catch (x) { toast('No se pudo borrar'); }
+      }, 'del');
+    }
+    c.append(n, sub, acc); box.appendChild(c);
+  });
+}
 const csvCelda = v => { v = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
 $('#btn-csv').onclick = () => {
   const filas = [['Fecha', 'De', 'Para', 'Mensaje']].concat(state.messages.slice().sort((a, b) => a.t - b.t).map(m => [new Date(m.t).toLocaleString('es-PE', { timeZone: 'America/Lima' }), m.de, m.para, m.mensaje]));
@@ -1360,9 +1462,9 @@ buildPickers();
 (function arrancar() {
   let q; try { q = new URLSearchParams(location.search); } catch (e) { q = new URLSearchParams(''); }
   let s0 = (q.get('e') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
-  if (s0 && q.get('a')) store.set('ag_a_' + s0, String(q.get('a')).replace(/[^\w-]/g, '').slice(0, 40));
+  if (!s0 && q.has('admin')) { if (SESION) cargarPanel(); else abrirLogin(); return; }
   if (!s0) s0 = store.get('ag_last', '') || (DEMO ? 'good' : '');
-  if (s0) entrar(s0); else { vista('landing'); }
+  if (s0) entrar(s0); else if (SESION) cargarPanel(); else vista('landing');
 })();
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

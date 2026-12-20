@@ -31,13 +31,14 @@ Se crean dos pestañas: `Equipos` (una fila por árbol, ya viene la de Good) y `
 
 ## 3. Cómo funciona para cualquier empresa
 
-- La página de inicio (sin `?e=`) invita a crear un árbol. Un asistente de 3 pasos pide el equipo, la marca y la fecha, y muestra el árbol cambiando en vivo mientras se eligen los colores.
-- Cada empresa personaliza: logo, color principal, fondo (blanco, crema o noche), nieve, título, mensaje de bienvenida, clave, fecha de apertura y cuántas personas son. Su logo aparece arriba, en los adornos del árbol y en las tarjetas.
-- Al terminar recibe dos links. El del equipo se comparte (hay botón de WhatsApp). El de administrador (`...?e=nombre&a=codigo`) se guarda: con él cambia los ajustes cuando quiera, quita mensajes y descarga todos los mensajes en un archivo para Excel después de la apertura.
+- Solo administra quien está en la pestaña `Admins` de la hoja (columnas `dni` y `correo`, una fila por persona). Se entra desde el botón "Ingreso de administrador" de la página de inicio, o con `?admin` al final del link.
+- Desde el panel (lista de árboles) el administrador crea árboles, los abre, los edita, copia su link y los borra. La sesión dura 6 horas. Tras 8 intentos fallidos el ingreso se bloquea 15 minutos.
+- Cada árbol se personaliza con: logo, color principal, fondo (blanco, crema o noche), nieve, título, mensaje de bienvenida, clave, fecha de apertura y cuántas personas son. El logo aparece arriba, en los adornos del árbol y en las tarjetas.
+- Quien entra con el link de un árbol (y su clave, si tiene) solo deja y lee regalos. Si la sesión de administrador está abierta, también quita mensajes y descarga todos los mensajes en un archivo para Excel después de la apertura.
 - Los equipos no se ven entre sí. Cada árbol solo lee las filas de su `equipo`, y si tiene clave, nadie entra sin ella.
-- Tu árbol es `?e=good`. Es la fila `good` de la pestaña `Equipos`. Su link de administrador es `?e=good&a=CODIGO`, con el código que está en la columna `admin` de esa fila.
+- El árbol de Good es `?e=good`. Es la fila `good` de la pestaña `Equipos` y no se puede borrar desde el panel.
 - Para quitar el "Hecho por Good Solutions" de un árbol (por ejemplo, si lo vendes como servicio), escribe `si` en la columna `sinmarca` de su fila.
-- Se pueden crear hasta 40 árboles por día y 300 en total. Lo cambias en `CONFIG` de `Code.gs`.
+- Se pueden crear hasta 40 árboles por día y 300 en total (los crea solo el administrador). Lo cambias en `CONFIG` de `Code.gs`.
 - Los logos se guardan en la hoja, dentro de la celda `logo`. La página los reduce antes de enviarlos para que ocupen menos de 46.000 caracteres.
 
 ## 4. Cómo probarlo antes del día de apertura
