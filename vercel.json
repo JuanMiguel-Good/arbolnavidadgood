@@ -1,6 +1,7 @@
 {
   "routes": [
     { "src": "^/$", "dest": "/api/page" },
+    { "src": "^/([a-z0-9-]+)$", "dest": "/api/page?e=$1" },
     { "handle": "filesystem" }
   ]
 }

@@ -28,7 +28,7 @@ module.exports = async (req, res) => {
     const nombre = await nombreDe(slug);
     if (nombre) {
       const titulo = esc('Árbol de Navidad de ' + nombre);
-      const url = esc(HOST + '/?e=' + slug);
+      const url = esc(HOST + '/' + slug);
       html = html
         .replace(/(<meta property="og:title" content=")[^"]*"/, '$1' + titulo + '"')
         .replace(/(<meta name="twitter:title" content=")[^"]*"/, '$1' + titulo + '"')

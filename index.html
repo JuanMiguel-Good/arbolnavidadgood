@@ -688,7 +688,7 @@ function entrar(slug) {
   return refresh();
 }
 function linkEquipo(slug) {
-  try { const u = new URL(location.href); u.search = ''; u.hash = ''; return u.origin + u.pathname + '?e=' + slug; } catch (e) { return '?e=' + slug; }
+  try { const u = new URL(location.href); u.search = ''; u.hash = ''; return DEMO ? u.origin + u.pathname + '?e=' + slug : u.origin + '/' + slug; } catch (e) { return '?e=' + slug; }
 }
 function textoWA() {
   const k = CLAVE ? '\nClave: ' + CLAVE : '';
@@ -1498,6 +1498,7 @@ buildPickers();
 (function arrancar() {
   let q; try { q = new URLSearchParams(location.search); } catch (e) { q = new URLSearchParams(''); }
   let s0 = (q.get('e') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40);
+  if (!s0 && !DEMO) { const m = location.pathname.match(/^\/([a-z0-9-]+)\/?$/i); if (m) s0 = m[1].toLowerCase().slice(0, 40); }
   if (!s0 && q.has('admin')) { if (SESION) cargarPanel(); else abrirLogin(); return; }
   if (!s0) s0 = store.get('ag_last', '') || (DEMO ? 'good' : '');
   if (s0) entrar(s0); else if (SESION) cargarPanel(); else vista('landing');
