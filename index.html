@@ -197,6 +197,12 @@
       <strong id="count">Cargando regalos...</strong>
       <div class="prog" id="prog" hidden><i id="prog-i"></i></div>
       <span id="prog-txt" hidden></span>
+      <div class="cd" id="cd" hidden role="timer" aria-live="off">
+        <div><b id="cd-d">0</b><small>días</small></div>
+        <div><b id="cd-h">00</b><small>horas</small></div>
+        <div><b id="cd-m">00</b><small>min</small></div>
+        <div><b id="cd-s">00</b><small>seg</small></div>
+      </div>
       <span id="when"></span>
       <div class="err" id="loaderr" hidden>No se pudieron cargar los regalos. <button class="link" id="btn-retry">Reintentar</button></div>
     </div>
@@ -224,6 +230,10 @@
 <style>
   input[type=date],input[type=number]{width:100%;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:14px;padding:13px 14px;font:16px var(--sans);min-height:50px}
   input[readonly]{color:var(--muted)}
+  .cd{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 8px;max-width:360px}
+  .cd div{background:var(--field);border:1px solid var(--line);border-radius:14px;padding:10px 4px 8px;text-align:center}
+  .cd b{display:block;font-family:var(--serif);font-weight:400;font-size:34px;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+  .cd small{display:block;margin-top:4px;font-size:12px;color:var(--muted);letter-spacing:.02em}
   .prog{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin:10px 0 6px}
   .prog i{display:block;height:100%;width:0;background:var(--prog,var(--accent));border-radius:99px;transition:width .6s ease}
   #prog-txt{display:block;font-size:14px}
@@ -905,6 +915,15 @@ function countdown() {
   if (h >= 1) return h + ' ' + plural(h, 'hora', 'horas') + ' y ' + m + ' min';
   return m + ' min';
 }
+function tickCd() {
+  const box = $('#cd'); if (!box || box.hidden) return;
+  let ms = Math.max(0, openMs() - Date.now());
+  const d = Math.floor(ms / 864e5); ms -= d * 864e5;
+  const h = Math.floor(ms / 36e5); ms -= h * 36e5;
+  const m = Math.floor(ms / 6e4); ms -= m * 6e4;
+  const sg = Math.floor(ms / 1e3), z = n => String(n).padStart(2, '0');
+  $('#cd-d').textContent = d; $('#cd-h').textContent = z(h); $('#cd-m').textContent = z(m); $('#cd-s').textContent = z(sg);
+}
 function pruneMine() {
   const lim = CONFIG.EDIT_HOURS * 36e5;
   mine = mine.filter(x => Date.now() - x.t < lim);
@@ -927,7 +946,8 @@ function render() {
     $('#prog-txt').textContent = per + ' de ' + tam + ' ya dejaron su regalo';
   }
   if (state.loaded) {
-    $('#when').textContent = state.open ? 'Los regalos ya están abiertos. Toca una caja del árbol para abrirla.' : 'Se abren en ' + countdown() + ', el ' + diaTxt() + '.';
+    $('#when').textContent = state.open ? 'Los regalos ya están abiertos. Toca una caja del árbol para abrirla.' : 'Se abren el ' + diaTxt() + '.';
+    $('#cd').hidden = state.open; tickCd();
   }
   $('#btn-del').hidden = mineHere().length === 0;
   
@@ -1205,6 +1225,7 @@ document.querySelectorAll('dialog').forEach(d => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 setInterval(() => { if (!TEAM || document.body.dataset.vista !== 'arbol') return; if (!state.open && Date.now() >= openMs()) refresh(); else render(); }, 60000);
+setInterval(() => { if (!TEAM || document.body.dataset.vista !== 'arbol' || !state.loaded || state.open) return; if (Date.now() >= openMs()) { refresh(); return; } tickCd(); }, 1000);
 
 /* ===== Crear árbol, clave, compartir, instalar ===== */
 const PALETA = ['#002242', '#0f5c73', '#1f5a43', '#5b3a8c', '#7a1f2b', '#c4493f', '#d9692f', '#c19639', '#2c7a5b', '#4f78c9'];
